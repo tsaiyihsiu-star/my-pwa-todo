@@ -1,3 +1,4 @@
+// v600.350: 版本檢查網路優先並固定快取鍵；更新時沿用已驗證的登入函式庫快取。
 // v600.349: 彈窗同步冷卻與原位封裝；更新正式站殼層快取。
 // v600.347: 照片壓縮錯誤與載入逾時清理；更新正式站殼層快取。
 // v600.344: 計時器與聯絡長按背景清理；更新正式站殼層快取。
@@ -31,7 +32,7 @@
 //          網址完全一致，否則會快取到舊網址、離線時反而讀不到(取不到，不是壞掉，只是
 //          白白浪費這格快取)。之後升級 supabase-js 版本時，這裡跟 index.html 要一起改。
 // ============================================================
-const CACHE_NAME = 'SUPAtodo-v600.349';   // 每次改版必同步 bump
+const CACHE_NAME = 'SUPAtodo-v600.350';   // 每次改版必同步 bump
 // 程式殼層:SWR(先快取秒開,背景更新);首次無快取時走網路
 const SHELL_ASSETS = [
   './',
@@ -54,7 +55,13 @@ self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     // 預快取殼層、靜態與登入函式庫；全部成功才允許新版 Worker 安裝完成。
-    await cache.addAll(SHELL_ASSETS.concat(STATIC_ASSETS,EXTRA_ASSETS));
+    await cache.addAll(SHELL_ASSETS.concat(STATIC_ASSETS));
+    // 同一個釘版 URL 若已由舊版成功快取，沿用該資源；首次安裝仍必須取得它。
+    for (const url of EXTRA_ASSETS) {
+      const existing = await caches.match(url);
+      if (existing && existing.ok) await cache.put(url, existing.clone());
+      else await cache.add(url);
+    }
   })());
 });
 self.addEventListener('activate', e => {
@@ -101,6 +108,21 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+  // 版本檢查必須看網路最新值；離線時才讀固定鍵，不讓 ?ts= 舊鍵永久搶先。
+  if (new URL(req.url).pathname === new URL('./version.json', self.registration.scope).pathname) {
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(req, { cache: 'no-store' });
+        if (fresh && fresh.ok) {
+          try { await cache.put('./version.json', fresh.clone()); } catch (_) {}
+          return fresh;
+        }
+      } catch (_) {}
+      return (await cache.match('./version.json')) || Response.error();
+    })());
+    return;
+  }
   // 程式殼層:Stale-While-Revalidate——有快取就秒回,同時背景抓新版更新快取(下次生效)
   if (isShellRequest(req)) {
     // v600.328：在 fetch 事件仍處於 dispatch 期間立即登錄 waitUntil。
@@ -114,13 +136,17 @@ self.addEventListener('fetch', e => {
         return null;
       }
       if (fresh && fresh.ok) {
-        try { await cache.put(req, fresh.clone()); } catch (_) {}
+        // 導覽帶參數時仍覆寫固定 URL，避免 ignoreSearch 永遠命中預快取的舊頁。
+        const key = req.mode === 'navigate'
+          ? new URL(new URL(req.url).pathname, self.location.origin).href : req;
+        try { await cache.put(key, fresh.clone()); } catch (_) {}
       }
       return fresh;
     })();
     e.waitUntil(fetchAndUpdate.then(() => undefined));
     e.respondWith((async () => {
-      const cached = await caches.match(req, { ignoreSearch: true });
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(req, { ignoreSearch: true });
       // 有快取 → 立刻回快取(秒開)，背景更新由 waitUntil 保持 Worker 存活
       if (cached) {
         return cached;
