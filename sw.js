@@ -1,3 +1,4 @@
+// v600.361: 關閉 PWA 後下次重開才更新；新版等待舊頁關閉。
 // v600.360: 照片重新授權待核對紀錄逾時清理；更新正式站殼層快取。
 // v600.359: 照片重新授權與帳號核對；更新正式站殼層快取。
 // v600.355: 多張照片共用一次權杖刷新；更新正式站殼層快取。
@@ -35,7 +36,7 @@
 //          網址完全一致，否則會快取到舊網址、離線時反而讀不到(取不到，不是壞掉，只是
 //          白白浪費這格快取)。之後升級 supabase-js 版本時，這裡跟 index.html 要一起改。
 // ============================================================
-const CACHE_NAME = 'SUPAtodo-v600.360';   // 每次改版必同步 bump
+const CACHE_NAME = 'SUPAtodo-v600.361';   // 每次改版必同步 bump
 // 程式殼層:SWR(先快取秒開,背景更新);首次無快取時走網路
 const SHELL_ASSETS = [
   './',
@@ -54,7 +55,7 @@ const EXTRA_ASSETS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.0/dist/umd/supabase.js'
 ];
 self.addEventListener('install', e => {
-  self.skipWaiting();
+  // 等舊版頁面全部關閉後才啟用新版，不在操作中強制接管。
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     // 預快取殼層、靜態與登入函式庫；全部成功才允許新版 Worker 安裝完成。

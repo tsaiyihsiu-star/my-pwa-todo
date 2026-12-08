@@ -16,11 +16,12 @@
 <main>
   <div class="top"><button class="back" type="button" id="backBtn">返回設定</button></div>
   <h1>版本更新紀錄</h1>
-  <div class="meta">紀錄版本：v600.360<br>線上優先取得最新版；離線時顯示最後成功快取內容。</div>
+  <div class="meta">紀錄版本：v600.361<br>線上優先取得最新版；離線時顯示最後成功快取內容。</div>
   <div id="networkNotice" class="notice" hidden></div>
   <section id="list" aria-label="版本更新紀錄"></section>
 </main>
 <script>
+const CHANGELOG_V600361 = [{v:'v600.361',date:'2026-12',notes:["新版 Service Worker 等所有舊頁關閉後啟用；完全關閉 PWA，下次開啟才載入新版。","移除操作中的自動重載，避免編輯任務途中打斷畫面。"]}];
 const CHANGELOG_V600360 = [{v:'v600.360',date:'2026-12',notes:["照片重新授權的待核對紀錄超過 30 分鐘後自動失效，不再影響之後的例行登入。","保留原有同帳號核對、缺少刷新權杖拒存及照片讀取流程。"]}];
 const CHANGELOG_V600359 = [{v:'v600.359',date:'2026-12',notes:["照片授權遺失時可在照片區重新以 Google 授權。","授權回跳核對原待辦帳號；選錯帳號時停止載入並結束該次登入。"]}];
 const CHANGELOG_V600357 = [{v:'v600.357',date:'2026-12',notes:["例行登入事件重送相同 Google 照片授權時，保留已刷新權杖及原有效期。","讀取 Google Drive 照片首次收到 HTTP 401 時，刷新權杖並只重試一次。"]}];
@@ -894,7 +895,7 @@ const CHANGELOG = [{v:'v600.303',date:'2026-10',notes:["修正客戶資料盤點
   notes: ['修正：新增客戶時若名稱和已停用的詞相同，現在會正確解除停用並同步雲端（以前重新整理後會被打回停用）。']
 }];
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
-function render(){document.getElementById('list').innerHTML=CHANGELOG_V600360.concat(CHANGELOG_V600359,CHANGELOG_V600357,CHANGELOG_V600355,CHANGELOG_V600352,CHANGELOG_V600351,CHANGELOG_V600350,CHANGELOG_V600349,CHANGELOG_V600347,CHANGELOG_V600344,CHANGELOG_V600343,CHANGELOG_V600342,CHANGELOG_V600341,CHANGELOG_V600340,CHANGELOG_V600338,CHANGELOG_V600337,CHANGELOG_V600336,CHANGELOG_V600335,CHANGELOG_V600334,CHANGELOG_V600333,CHANGELOG_V600332,CHANGELOG_V600331,CHANGELOG_V600330,CHANGELOG_V600329,CHANGELOG_V600328,CHANGELOG_V600327,CHANGELOG_V600326,CHANGELOG_V600325,CHANGELOG_V600324,CHANGELOG_V600323,CHANGELOG_V600322,CHANGELOG_V600321,CHANGELOG_V600320,CHANGELOG_V600319,CHANGELOG_V600318,CHANGELOG_V600317,CHANGELOG_V600316,CHANGELOG_V600315,CHANGELOG_V600314,CHANGELOG_V600313,CHANGELOG_V600312,CHANGELOG_V600311,CHANGELOG_LATEST,CHANGELOG).map(function(c){return '<article class="entry"><div class="ver">'+escapeHtml(c.v)+(c.date?' <span class="date">'+escapeHtml(c.date)+'</span>':'')+'</div><ul>'+c.notes.map(function(n){return '<li>'+escapeHtml(n)+'</li>';}).join('')+'</ul></article>';}).join('');}
+function render(){document.getElementById('list').innerHTML=CHANGELOG_V600361.concat(CHANGELOG_V600360,CHANGELOG_V600359,CHANGELOG_V600357,CHANGELOG_V600355,CHANGELOG_V600352,CHANGELOG_V600351,CHANGELOG_V600350,CHANGELOG_V600349,CHANGELOG_V600347,CHANGELOG_V600344,CHANGELOG_V600343,CHANGELOG_V600342,CHANGELOG_V600341,CHANGELOG_V600340,CHANGELOG_V600338,CHANGELOG_V600337,CHANGELOG_V600336,CHANGELOG_V600335,CHANGELOG_V600334,CHANGELOG_V600333,CHANGELOG_V600332,CHANGELOG_V600331,CHANGELOG_V600330,CHANGELOG_V600329,CHANGELOG_V600328,CHANGELOG_V600327,CHANGELOG_V600326,CHANGELOG_V600325,CHANGELOG_V600324,CHANGELOG_V600323,CHANGELOG_V600322,CHANGELOG_V600321,CHANGELOG_V600320,CHANGELOG_V600319,CHANGELOG_V600318,CHANGELOG_V600317,CHANGELOG_V600316,CHANGELOG_V600315,CHANGELOG_V600314,CHANGELOG_V600313,CHANGELOG_V600312,CHANGELOG_V600311,CHANGELOG_LATEST,CHANGELOG).map(function(c){return '<article class="entry"><div class="ver">'+escapeHtml(c.v)+(c.date?' <span class="date">'+escapeHtml(c.date)+'</span>':'')+'</div><ul>'+c.notes.map(function(n){return '<li>'+escapeHtml(n)+'</li>';}).join('')+'</ul></article>';}).join('');}
 function updateNetworkNotice(){const el=document.getElementById('networkNotice');if(navigator.onLine){el.hidden=true;el.textContent='';el.classList.remove('offline');}else{el.hidden=false;el.textContent='目前離線，顯示裝置最後成功下載的更新紀錄。';el.classList.add('offline');}}
 document.getElementById('backBtn').addEventListener('click',function(){if(history.length>1)history.back();else location.href='./index.html';});
 window.addEventListener('online',updateNetworkNotice);window.addEventListener('offline',updateNetworkNotice);render();updateNetworkNotice();
